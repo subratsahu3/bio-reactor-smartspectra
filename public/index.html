@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHRONO-PULSE // Biometric-Reactive Boss Rush &amp; Breath-Sync Reactor</title>
+  <style>
+    :root {
+      --bg: #05070d;
+      --panel: rgba(13, 17, 29, 0.92);
+      --border: #202a44;
+      --text: #edf2ff;
+      --muted: #8492b4;
+      --cyan: #22d3ee;
+      --pink: #ff3b7f;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 18% 15%, rgba(34, 211, 238, 0.14), transparent 42%),
+                  radial-gradient(circle at 82% 85%, rgba(255, 59, 127, 0.13), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 22px; border-bottom: 1px solid var(--border);
+      background: rgba(5, 7, 13, 0.88); backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .pulse-orb {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: radial-gradient(circle, var(--cyan), #0284c7);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.55);
+      animation: beat 1.1s infinite ease-in-out;
+    }
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.16); }
+    }
+    h1 { margin: 0; font-size: 16px; letter-spacing: 0.06em; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--panel); font-family: var(--mono); font-size: 11px;
+    }
+    main {
+      max-width: 1400px; margin: 0 auto; padding: 18px 22px 40px;
+      display: grid; grid-template-columns: 350px 1fr; gap: 18px;
+    }
+    @media (max-width: 1020px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px; margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted);
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #070a12; color: var(--text);
+      font-family: var(--mono); font-size: 12px;
+    }
+    button {
+      border: 1px solid var(--border); background: #131a2e; color: var(--text);
+      border-radius: 9px; padding: 9px 13px; font-weight: 600; font-size: 12px; cursor: pointer;
+    }
+    button:hover { border-color: var(--cyan); }
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #3b82f6); border: none; color: #04101a;
+    }
+    .btn-danger { border-color: rgba(255, 59, 127, 0.6); color: #ff82ad; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .vitals-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    @media (max-width: 780px) { .vitals-grid { grid-template-columns: repeat(2, 1fr); } }
+    .vital {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .vital .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .vital .v { font-size: 24px; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+    .vital .s { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .arena-wrap {
+      position: relative; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border); background: #03050a;
+    }
+    canvas#arenaCanvas { display: block; width: 100%; height: 470px; cursor: crosshair; }
+    .hud-overlay {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; pointer-events: none;
+      font-family: var(--mono); font-size: 12px;
+    }
+    .hud-box {
+      background: rgba(5, 7, 13, 0.78); border: 1px solid var(--border);
+      border-radius: 9px; padding: 7px 11px; backdrop-filter: blur(8px);
+    }
+    .scopes {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
+    }
+    .scope-canvas {
+      width: 100%; height: 90px; background: #04060d;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    video#camPreview {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border);
+      background: #03050a; max-height: 155px; object-fit: cover; margin-top: 8px;
+    }
+    .consent-box {
+      border: 1px solid rgba(34, 211, 238, 0.4); background: rgba(34, 211, 238, 0.06);
+      border-radius: 10px; padding: 10px; font-size: 11px; line-height: 1.5; margin-top: 10px;
+    }
+    .consent-check {
+      display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 11px;
+    }
+    .consent-check input { width: auto; margin-top: 2px; }
+    .disclaimer {
+      font-size: 11px; color: var(--muted); border-top: 1px solid var(--border);
+      padding-top: 8px; margin-top: 10px; line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="pulse-orb"></div>
+      <div>
+        <h1>CHRONO-PULSE // SMARTSPECTRA BIO-REACTOR</h1>
+        <div class="sub">Live Pulse · Breathing · HRV · Blink-Dash · Expression Overload</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="sourceBadge" class="pill">IDLE</span>
+      <button id="btnAudio">🔊 Synth Audio: OFF</button>
+      <button id="btnKillCam" class="btn-danger">■ Kill Camera &amp; Stop</button>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="card">
+        <h2>1. SmartSpectra Signal Source</h2>
+        <label for="apiKeyInput">SmartSpectra API Key (code: PRESAGEDEV26)</label>
+        <input id="apiKeyInput" type="password" placeholder="Paste key (or leave empty for Demo Sandbox)" />
+
+        <label for="inputModeSelect">Input Pipeline</label>
+        <select id="inputModeSelect">
+          <option value="browser-stream">Browser Webcam → SmartSpectra SDK (useCustomInput)</option>
+          <option value="native-camera">Native OS Camera (SmartSpectra useCamera)</option>
+          <option value="video-file">Pre-recorded Video File (SmartSpectra useFile)</option>
+          <option value="sandbox-demo">Interactive Demo Sandbox (No Camera Needed)</option>
+        </select>
+
+        <div id="videoPathRow" style="display:none;">
+          <label for="videoPathInput">Local Video File Path (.mp4 / .mov)</label>
+          <input id="videoPathInput" type="text" placeholder="D:\Videos\sample.mp4" />
+        </div>
+
+        <div class="consent-box">
+          <strong>Camera Consent &amp; Data Handling</strong><br />
+          • Camera frames are processed locally by SmartSpectra SDK; no raw video is stored or uploaded.<br />
+          • SmartSpectra validates your API key online at startup.<br />
+          • <label class="consent-check"><input id="consentCheck" type="checkbox" /> I explicitly consent to camera capture for interactive game/wellbeing feedback.</label>
+          • <label class="consent-check"><input id="telemetryCheck" type="checkbox" /> Allow SmartSpectra SDK diagnostic telemetry (optional).</label>
+        </div>
+
+        <div class="row">
+          <button id="btnStart" class="btn-primary">▶ Start Reactor</button>
+          <button id="btnSaveKey">Save Key</button>
+        </div>
+
+        <video id="camPreview" autoplay muted playsinline></video>
+        <div id="validationHint" class="sub" style="margin-top:6px;">Status: awaiting start</div>
+        <div class="disclaimer">
+          <strong>Non-Medical Notice:</strong> CHRONO-PULSE is an interactive entertainment and breath-pacing experiment. It is not a medical device and does not diagnose, treat, cure, or prevent any disease.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Experience Mode &amp; Insights</h2>
+        <label for="expModeSelect">Mode</label>
+        <select id="expModeSelect">
+          <option value="arena">BOSS RUSH ARENA (Interactive Game)</option>
+          <option value="sanctuary">COHERENCE SANCTUARY (Breath &amp; Focus Pacer)</option>
+        </select>
+        <div class="row">
+          <button id="btnResetArena">Reset Arena</button>
+          <button id="btnAskInsight">Ask SmartSpectra Insight</button>
+        </div>
+        <div id="insightBox" class="sub" style="margin-top:8px;">Move mouse / WASD to steer core. Slow exhale charges Cryo-Shield (Space or automatic at 100%). Blink warps!</div>
+      </div>
+    </aside>
+
+    <section>
+      <div class="vitals-grid">
+        <div class="vital">
+          <div class="k">Pulse Rate</div>
+          <div id="vPulse" class="v" style="color:var(--pink)">--</div>
+          <div id="vPulseMeta" class="s">BPM · Drives boss tempo</div>
+        </div>
+        <div class="vital">
+          <div class="k">Breathing Rate</div>
+          <div id="vBreath" class="v" style="color:var(--cyan)">--</div>
+          <div id="vBreathMeta" class="s">br/min · Charges Cryo-Shield</div>
+        </div>
+        <div class="vital">
+          <div class="k">HRV / Stress</div>
+          <div id="vHrv" class="v" style="color:var(--lime)">--</div>
+          <div id="vHrvMeta" class="s">RMSSD ms · Baevsky index</div>
+        </div>
+        <div class="vital">
+          <div class="k">Face / Blink</div>
+          <div id="vExpr" class="v" style="color:var(--amber)">NEUTRAL</div>
+          <div id="vBlinkMeta" class="s">Blink = Phase-Dash</div>
+        </div>
+      </div>
+
+      <div class="arena-wrap">
+        <canvas id="arenaCanvas" width="960" height="470"></canvas>
+        <div class="hud-overlay">
+          <div class="hud-box" id="hudLeft">HULL 100% · CRYO SHIELD 0% · SCORE 0</div>
+          <div class="hud-box" id="hudRight">BOSS HP 100% · STRESS x1.00</div>
+        </div>
+      </div>
+
+      <div class="scopes">
+        <div class="card" style="margin-bottom:0">
+          <h2>Arterial Pressure Waveform</h2>
+          <canvas id="pulseScope" class="scope-canvas" width="440" height="90"></canvas>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <h2>Chest Breathing Trace</h2>
+          <canvas id="breathScope" class="scope-canvas" width="440" height="90"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('arenaCanvas');
+    const ctx = canvas.getContext('2d');
+    const pulseScope = document.getElementById('pulseScope').getContext('2d');
+    const breathScope = document.getElementById('breathScope').getContext('2d');
+    const camPreview = document.getElementById('camPreview');
+
+    let ws = null;
+    let mediaStream = null;
+    let frameInterval = null;
+    let audioCtx = null;
+    let audioEnabled = false;
+    let lastAudioBeat = 0;
+
+    const bio = {
+      source: 'IDLE',
+      pulseBpm: 72,
+      breathingRpm: 14,
+      hrvRmssd: 42,
+      baevskyStress: 90,
+      stressFactor: 0.25,
+      coherenceChargeDelta: 0.3,
+      blinking: false,
+      dominantExpression: 'NEUTRAL',
+      pulseWaveform: [],
+      breathingWaveform: [],
+    };
+
+    const game = {
+      mode: 'arena',
+      px: 480, py: 360, vx: 0, vy: 0,
+      hull: 100, cryo: 20, bulletTimeFrames: 0, dashCooldown: 0,
+      score: 0,
+      bossX: 480, bossY: 110, bossHp: 100, bossAngle: 0,
+      bullets: [],
+      playerShots: [],
+      particles: [],
+      keys: {},
+      tick: 0,
+    };
+
+    function resetGame() {
+      game.px = 480; game.py = 370; game.hull = 100; game.cryo = 20;
+      game.bulletTimeFrames = 0; game.score = 0; game.bossHp = 100;
+      game.bullets = []; game.playerShots = []; game.particles = [];
+    }
+
+    document.getElementById('expModeSelect').addEventListener('change', (e) => {
+      game.mode = e.target.value;
+    });
+    document.getElementById('btnResetArena').addEventListener('click', resetGame);
+    document.getElementById('inputModeSelect').addEventListener('change', (e) => {
+      document.getElementById('videoPathRow').style.display = e.target.value === 'video-file' ? 'block' : 'none';
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const tx = ((e.clientX - r.left) / r.width) * canvas.width;
+      const ty = ((e.clientY - r.top) / r.height) * canvas.height;
+      game.px += (tx - game.px) * 0.35;
+      game.py += (ty - game.py) * 0.35;
+    });
+    window.addEventListener('keydown', (e) => {
+      game.keys[e.code] = true;
+      if (e.code === 'Space' && game.cryo >= 50) {
+        game.bulletTimeFrames = 140;
+        game.cryo = 0;
+      }
+    });
+    window.addEventListener('keyup', (e) => { game.keys[e.code] = false; });
+
+    function triggerDash(reason) {
+      if (game.dashCooldown > 0) return;
+      game.dashCooldown = 36;
+      game.px = Math.max(40, Math.min(canvas.width - 40, game.px + (Math.random() > 0.5 ? 85 : -85)));
+      for (let i = 0; i < 16; i++) {
+        game.particles.push({
+          x: game.px, y: game.py,
+          vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
+          life: 24, color: '#22d3ee',
+        });
+      }
+      if (reason === 'overload') {
+        for (let a = 0; a < 12; a++) {
+          const ang = (Math.PI * 2 * a) / 12;
+          game.playerShots.push({ x: game.px, y: game.py, vx: Math.cos(ang) * 7, vy: Math.sin(ang) * 7 });
+        }
+      }
+    }
+
+    function playPulseTone() {
+      if (!audioEnabled || !audioCtx) return;
+      const now = performance.now();
+      const beatIntervalMs = Math.max(380, Math.min(1200, 60000 / (bio.pulseBpm || 72)));
+      if (now - lastAudioBeat < beatIntervalMs) return;
+      lastAudioBeat = now;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = game.mode === 'sanctuary' ? 'sine' : 'triangle';
+      const baseFreq = game.mode === 'sanctuary' ? 174 : 110 + bio.stressFactor * 90;
+      osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.5, audioCtx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.24);
+    }
+
+    document.getElementById('btnAudio').addEventListener('click', () => {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioEnabled = !audioEnabled;
+      if (audioEnabled && audioCtx.state === 'suspended') audioCtx.resume();
+      document.getElementById('btnAudio').textContent = audioEnabled ? '🔊 Synth Audio: ON' : '🔊 Synth Audio: OFF';
+    });
+
+    function drawScope(c, data, color) {
+      c.clearRect(0, 0, 440, 90);
+      c.strokeStyle = 'rgba(255,255,255,0.06)';
+      c.beginPath(); c.moveTo(0, 45); c.lineTo(440, 45); c.stroke();
+      if (!data || data.length < 2) return;
+      const min = Math.min(...data), max = Math.max(...data);
+      const span = Math.max(0.01, max - min);
+      c.strokeStyle = color; c.lineWidth = 2;
+      c.beginPath();
+      data.forEach((v, idx) => {
+        const x = (idx / (data.length - 1)) * 440;
+        const y = 78 - ((v - min) / span) * 66;
+        if (idx === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      });
+      c.stroke();
+    }
+
+    function loop() {
+      game.tick += 1;
+      playPulseTone();
+
+      ctx.fillStyle = game.bulletTimeFrames > 0 ? 'rgba(4, 16, 28, 0.35)' : 'rgba(5, 7, 13, 0.32)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (game.mode === 'sanctuary') {
+        const rpm = bio.breathingRpm || 12;
+        const cycleSec = Math.max(3, 60 / rpm);
+        const t = (performance.now() / 1000) % cycleSec;
+        const norm = Math.sin((t / cycleSec) * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5;
+        const radius = 55 + norm * 110;
+
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(480, 235, radius, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.12)';
+        ctx.beginPath(); ctx.arc(480, 235, radius * 0.85, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#edf2ff';
+        ctx.font = '600 18px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(t < cycleSec * 0.5 ? 'INHALE · COHERENCE SYNC' : 'EXHALE · RELEASE', 480, 240);
+      } else {
+        // Keyboard fallback movement
+        if (game.keys['KeyA'] || game.keys['ArrowLeft']) game.px -= 6;
+        if (game.keys['KeyD'] || game.keys['ArrowRight']) game.px += 6;
+        if (game.keys['KeyW'] || game.keys['ArrowUp']) game.py -= 6;
+        if (game.keys['KeyS'] || game.keys['ArrowDown']) game.py += 6;
+        game.px = Math.max(24, Math.min(canvas.width - 24, game.px));
+        game.py = Math.max(40, Math.min(canvas.height - 24, game.py));
+
+        if (game.dashCooldown > 0) game.dashCooldown -= 1;
+        if (game.bulletTimeFrames > 0) game.bulletTimeFrames -= 1;
+
+        const timeScale = game.bulletTimeFrames > 0 ? 0.35 : 1 + bio.stressFactor * 0.85;
+        game.bossX = 480 + Math.sin(game.tick * 0.025 * timeScale) * 260;
+        game.bossAngle += 0.08 * timeScale;
+
+        // Boss emits patterns driven by BPM/stress
+        const fireRate = Math.max(4, Math.round(12 - bio.stressFactor * 6));
+        if (game.tick % fireRate === 0) {
+          const arms = bio.stressFactor > 0.55 ? 5 : 3;
+          for (let i = 0; i < arms; i++) {
+            const ang = game.bossAngle + (Math.PI * 2 * i) / arms;
+            game.bullets.push({
+              x: game.bossX, y: game.bossY,
+              vx: Math.cos(ang) * 2.8, vy: Math.sin(ang) * 2.8 + 1.1,
+            });
+          }
+        }
+
+        // Player auto-fire toward boss
+        if (game.tick % 9 === 0) {
+          game.playerShots.push({ x: game.px, y: game.py - 14, vx: 0, vy: -9 });
+        }
+
+        // Update bullets
+        ctx.fillStyle = '#ff3b7f';
+        game.bullets = game.bullets.filter((b) => {
+          b.x += b.vx * timeScale;
+          b.y += b.vy * timeScale;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2); ctx.fill();
+          const d = Math.hypot(b.x - game.px, b.y - game.py);
+          if (d < 13 && game.dashCooldown <= 24) {
+            game.hull = Math.max(0, game.hull - 4);
+            return false;
+          }
+          return b.x > -20 && b.x < canvas.width + 20 && b.y > -20 && b.y < canvas.height + 20;
+        });
+
+        // Update player shots
+        ctx.fillStyle = '#22d3ee';
+        game.playerShots = game.playerShots.filter((s) => {
+          s.x += s.vx; s.y += s.vy;
+          ctx.fillRect(s.x - 2, s.y - 6, 4, 12);
+          if (Math.hypot(s.x - game.bossX, s.y - game.bossY) < 34) {
+            game.bossHp = Math.max(0, game.bossHp - 1.2);
+            game.score += 25;
+            if (game.bossHp <= 0) { game.bossHp = 100; game.score += 1000; }
+            return false;
+          }
+          return s.y > -20 && s.y < canvas.height + 20;
+        });
+
+        // Draw Boss
+        ctx.save();
+        ctx.translate(game.bossX, game.bossY);
+        ctx.rotate(game.bossAngle);
+        ctx.strokeStyle = bio.stressFactor > 0.55 ? '#ff3b7f' : '#fbbf24';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-26, -26, 52, 52);
+        ctx.restore();
+
+        // Draw Player Core
+        ctx.fillStyle = game.bulletTimeFrames > 0 ? '#34d399' : '#22d3ee';
+        ctx.beginPath(); ctx.arc(game.px, game.py, 10, 0, Math.PI * 2); ctx.fill();
+        if (game.bulletTimeFrames > 0) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+          ctx.beginPath(); ctx.arc(game.px, game.py, 22, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (game.hull <= 0) { game.hull = 100; game.score = Math.max(0, game.score - 200); }
+      }
+
+      // Particles
+      game.particles = game.particles.filter((p) => {
+        p.x += p.vx; p.y += p.vy; p.life -= 1;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 3, 3);
+        return p.life > 0;
+      });
+
+      document.getElementById('hudLeft').textContent =
+        `HULL ${Math.round(game.hull)}% · CRYO SHIELD ${Math.round(game.cryo)}% · SCORE ${game.score}`;
+      document.getElementById('hudRight').textContent =
+        `BOSS HP ${Math.round(game.bossHp)}% · STRESS x${(1 + bio.stressFactor * 0.85).toFixed(2)}`;
+
+      requestAnimationFrame(loop);
+    }
+
+    function connectWs() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'biometrics') {
+          const s = msg.payload;
+          Object.assign(bio, s);
+          document.getElementById('sourceBadge').textContent = s.source.toUpperCase();
+          document.getElementById('vPulse').textContent = s.pulseBpm != null ? `${s.pulseBpm}` : '--';
+          document.getElementById('vPulseMeta').textContent = `BPM · conf ${s.pulseConfidence}%`;
+          document.getElementById('vBreath').textContent = s.breathingRpm != null ? `${s.breathingRpm}` : '--';
+          document.getElementById('vBreathMeta').textContent = `br/min · conf ${s.breathingConfidence}%`;
+          document.getElementById('vHrv').textContent = s.hrvRmssd != null ? `${s.hrvRmssd}ms` : '--';
+          document.getElementById('vHrvMeta').textContent = `Baevsky ${s.baevskyStress ?? '--'}`;
+          document.getElementById('vExpr').textContent = s.dominantExpression;
+          document.getElementById('vBlinkMeta').textContent = s.blinking ? 'BLINK -> DASH!' : `Conf ${s.expressionConfidence}%`;
+
+          if (s.blinking) triggerDash('blink');
+          if (s.dominantExpression === 'SURPRISE' && s.expressionConfidence > 55) triggerDash('overload');
+          game.cryo = Math.min(100, Math.max(0, game.cryo + (s.coherenceChargeDelta || 0) * 3));
+          if (game.cryo >= 100) {
+            game.bulletTimeFrames = 150;
+            game.cryo = 0;
+            game.hull = Math.min(100, game.hull + 10);
+          }
+
+          drawScope(pulseScope, s.pulseWaveform, '#ff3b7f');
+          drawScope(breathScope, s.breathingWaveform, '#22d3ee');
+        } else if (msg.type === 'validation') {
+          document.getElementById('validationHint').textContent = `Validation: ${msg.payload.hint || msg.payload.code}`;
+        } else if (msg.type === 'insight') {
+          document.getElementById('insightBox').textContent = `SmartSpectra Insight: ${msg.payload.text}`;
+        } else if (msg.type === 'sdkError') {
+          document.getElementById('validationHint').textContent = `SDK Error ${msg.payload.code}: ${msg.payload.message}`;
+        }
+      };
+    }
+
+    async function startBrowserWebcamLoop() {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 15 }, audio: false });
+      camPreview.srcObject = mediaStream;
+      const off = document.createElement('canvas');
+      off.width = 320; off.height = 240;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+
+      frameInterval = setInterval(() => {
+        if (!ws || ws.readyState !== WebSocket.OPEN || camPreview.readyState < 2) return;
+        octx.drawImage(camPreview, 0, 0, 320, 240);
+        const rgba = octx.getImageData(0, 0, 320, 240).data;
+        const packet = new Uint8Array(4 + 320 * 240 * 3);
+        const dv = new DataView(packet.buffer);
+        dv.setUint16(0, 320, true);
+        dv.setUint16(2, 240, true);
+        for (let i = 0, j = 4; i < rgba.length; i += 4, j += 3) {
+          packet[j] = rgba[i];
+          packet[j + 1] = rgba[i + 1];
+          packet[j + 2] = rgba[i + 2];
+        }
+        ws.send(packet);
+      }, 66);
+    }
+
+    function stopBrowserWebcam() {
+      if (frameInterval) { clearInterval(frameInterval); frameInterval = null; }
+      if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
+      camPreview.srcObject = null;
+    }
+
+    document.getElementById('btnSaveKey').addEventListener('click', async () => {
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apiKey: document.getElementById('apiKeyInput').value,
+          videoPath: document.getElementById('videoPathInput').value,
+        }),
+      });
+      document.getElementById('validationHint').textContent = 'API key saved to .env';
+    });
+
+    document.getElementById('btnStart').addEventListener('click', async () => {
+      stopBrowserWebcam();
+      const inputMode = document.getElementById('inputModeSelect').value;
+      const consentAccepted = document.getElementById('consentCheck').checked;
+      const enableTelemetry = document.getElementById('telemetryCheck').checked;
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inputMode,
+          apiKey: apiKey || undefined,
+          videoPath: document.getElementById('videoPathInput').value.trim() || undefined,
+          enableTelemetry,
+          consentAccepted,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to start');
+        return;
+      }
+      document.getElementById('validationHint').textContent = data.note;
+      if (data.mode === 'browser-stream') {
+        await startBrowserWebcamLoop();
+      }
+    });
+
+    document.getElementById('btnKillCam').addEventListener('click', async () => {
+      stopBrowserWebcam();
+      await fetch('/api/stop', { method: 'POST' });
+      document.getElementById('sourceBadge').textContent = 'STOPPED';
+      document.getElementById('validationHint').textContent = 'Camera stopped and SmartSpectra pipeline destroyed.';
+    });
+
+    document.getElementById('btnAskInsight').addEventListener('click', async () => {
+      const res = await fetch('/api/insight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: 'Summarize my current pulse, breathing stability, and focus coherence in 2 short sentences.' }),
+      });
+      const data = await res.json();
+      if (!res.ok) document.getElementById('insightBox').textContent = data.error;
+    });
+
+    connectWs();
+    loop();
+  </script>
+</body>
+</html>
