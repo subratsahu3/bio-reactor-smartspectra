@@ -2,6 +2,8 @@
 
 Built for the **Presage SmartSpectra SDK Challenge: Round Two** (`#devchallenge #presagechallenge`).
 
+**Demo Video (Interactive Demo Sandbox recording):** [chrono-pulse-demo.mp4](https://github.com/subratsahu3/bio-reactor-smartspectra/releases/download/v1.0.0/chrono-pulse-demo.mp4)
+
 CHRONO-PULSE connects **Presage SmartSpectra SDK (`@smartspectra/node-sdk@3.5.0`)** to a real-time 60fps Canvas Boss-Rush game, WebAudio synthesizer, and Breath-Coherence Sanctuary:
 - **Heart Rate (BPM) & Baevsky Stress Index** (`cardio.pulseRate`, `cardio.hrv`) dynamically scale boss attack speed and procedural WebAudio synth tempo.
 - **Breathing Rate & Chest Trace** (`breathing.rate`, `breathing.upperTrace`) charge your Cryo-Shield into **Bullet-Time** during slow, steady breaths.

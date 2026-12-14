@@ -17,7 +17,13 @@
 
 ## Demo
 
-- *[Insert demo video link (YouTube/Loom/Streamable) showing live SmartSpectra camera capture, waveforms, and gameplay]*
+- **Screen-Recorded Demo Video (MP4, Interactive Demo Sandbox mode — no physical camera attached during recording):** [Download / Watch `chrono-pulse-demo.mp4` (v1.0.0 Release)](https://github.com/subratsahu3/bio-reactor-smartspectra/releases/download/v1.0.0/chrono-pulse-demo.mp4)
+
+### Boss Rush Arena & Live Waveforms
+![CHRONO-PULSE Boss Rush Arena](https://raw.githubusercontent.com/subratsahu3/bio-reactor-smartspectra/main/screenshots/chrono-pulse-arena.png)
+
+### Coherence Sanctuary (Adaptive Breath-Sync Pacer)
+![CHRONO-PULSE Coherence Sanctuary](https://raw.githubusercontent.com/subratsahu3/bio-reactor-smartspectra/main/screenshots/chrono-pulse-sanctuary.png)
 
 ## Code
 
